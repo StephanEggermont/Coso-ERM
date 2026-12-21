@@ -24,6 +24,14 @@ BaselineOfCosoERM class >> loadLepiter [
 BaselineOfCosoERM >> baseline: spec [
 	<baseline>
 		^ spec for: #common do: [
-			spec package: 'Coso-ERM'
+			spec package: 'COSO-ERM-Examples'.
+			spec package: 'COSO-ERM-Framework'.
+			spec package: 'COSO-ERM-Governance'.
+			spec package: 'COSO-ERM-Model'.
+			spec package: 'COSO-ERM-Performance'.
+			spec package: 'COSO-ERM-Reporting'.
+			spec package: 'COSO-ERM-Review'.
+			spec package: 'COSO-ERM-Strategy'.
+			spec package: 'COSO-ERM-Views'.
 		]
 ]
