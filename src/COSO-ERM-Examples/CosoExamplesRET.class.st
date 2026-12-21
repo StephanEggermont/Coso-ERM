@@ -21,12 +21,45 @@ CosoExamplesRET class >> ret [
 	^ self new build
 ]
 
+{ #category : 'build - Wwke' }
+CosoExamplesRET >> addPhysicalControlsToZones [
+	#(trackside traction stations depot occ rollingStock) do: [ :k |
+		(zoneMap at: k) addControl: (self c: #physProtection) ]
+]
+
 { #category : 'build - zones assets conduits' }
 CosoExamplesRET >> addTo: aZoneKey asset: anAsset justification: aStringOrNil compensating: someKeys [
 	anAsset patchJustification: aStringOrNil.
 	someKeys do: [ :k | anAsset compensatingControls add: (self c: k) ].
 	anAsset hosting = #onPrem ifTrue: [ anAsset hosting: ((zoneMap at: aZoneKey) domain = #ot ifTrue: [ #field ] ifFalse: [ #onPrem ]) ].
 	^ (zoneMap at: aZoneKey) addAsset: anAsset
+]
+
+{ #category : 'build - Wwke' }
+CosoExamplesRET >> addWwkeMilestones [
+	| designation |
+	designation := self designationDate.
+	enterprise addChange: (CosoSubstantialChange new
+		name: 'Designation as critical entity under the Wwke (date assumed)'; kind: #external;
+		detectedOn: designation;
+		response: 'Risk and resilience assessment, duty-of-care measures, 24-hour incident notification';
+		status: #responding; yourself).
+	enterprise addImprovementAction: (CosoImprovementAction new
+		name: 'Complete the Wwke risk and resilience assessment (9 months after designation)';
+		source: 'Wwke art. 14'; owner: (self person: 'COO');
+		dueDate: (designation addMonths: 9); status: #inProgress; priority: #high; yourself).
+	enterprise addImprovementAction: (CosoImprovementAction new
+		name: 'Have the Wwke duty-of-care resilience measures in place (10 months after designation)';
+		source: 'Wwke art. 15'; owner: (self person: 'Head of Technical Services');
+		dueDate: (designation addMonths: 10); status: #planned; priority: #high; yourself).
+	enterprise addImprovementAction: (CosoImprovementAction new
+		name: 'One incident classification and reporting process for Cbw and Wwke';
+		source: 'Cbw and Wwke alignment'; owner: (self person: 'CISO');
+		dueDate: (Date today addDays: 60); status: #inProgress; priority: #high; yourself).
+	enterprise addReport: (CosoReport new
+		name: 'Wwke significant-incident notifications'; kind: #regulatory;
+		audience: 'Competent authority under the Wwke'; frequency: 'Per incident';
+		preparedBy: (self person: 'CISO'); topics: (OrderedCollection with: #risk); yourself)
 ]
 
 { #category : 'build - zones assets conduits' }
@@ -53,7 +86,7 @@ CosoExamplesRET >> build [
 	zoneMap := Dictionary new.
 	enterprise := CosoEnterprise new
 		name: 'RET N.V. (illustrative scenario)';
-		description: 'Municipally owned public transport operator in the Rotterdam region: metro, tram and bus. Scenario data is invented for demonstration.';
+		description: 'Municipally owned public transport operator in the Rotterdam region: metro, tram and bus. RET is a critical entity under the Wwke and thus an essential entity under the Cbw. Scenario data is invented for demonstration.';
 		mission: 'Keep Rotterdam and the region moving safely, reliably and sustainably.';
 		vision: 'Preferred, trusted and resilient mobility for the Rotterdam region.';
 		yourself.
@@ -169,7 +202,7 @@ CosoExamplesRET >> buildGovernanceAndCulture [
 		name: 'Cyber risk culture 2026 H2'; currentPosition: 3; desiredPosition: 3;
 		assessedOn: (CosoExamples date: 20); evidence: 'Survey and phishing simulation results'; yourself).
 	enterprise addContextFactor: (CosoContextFactor new name: 'Cbw and NIS2 in force since 15 August 2026'; dimension: #legal; outlook: #threat; implications: 'ILT supervision, board accountability, staged incident reporting'; yourself).
-	enterprise addContextFactor: (CosoContextFactor new name: 'Wwke / CER: physical resilience of critical entities'; dimension: #legal; outlook: #threat; implications: 'Possible designation; overlaps with cyber duties'; yourself).
+	enterprise addContextFactor: (CosoContextFactor new name: 'Wwke / CER: RET is a critical entity'; dimension: #legal; outlook: #threat; implications: 'Risk assessment 9 months and measures 10 months after designation, 24-hour incident notification, physical and personnel security, essential entity under the Cbw'; yourself).
 	enterprise addContextFactor: (CosoContextFactor new name: 'State-linked hybrid threats against transport'; dimension: #political; outlook: #threat; implications: 'Higher likelihood of disruptive OT-targeted attacks'; yourself).
 	enterprise addContextFactor: (CosoContextFactor new name: 'IT/OT convergence and cloud adoption'; dimension: #technological; outlook: #threat; implications: 'More connectivity paths into control systems and more shared identity'; yourself).
 	enterprise addContextFactor: (CosoContextFactor new name: 'Zero-emission bus fleet and smart charging'; dimension: #environmental; outlook: #opportunity; implications: 'New OCPP and cloud-connected OT in depots'; yourself).
@@ -193,7 +226,8 @@ CosoExamplesRET >> buildOrganisation [
 		#('Femke Dekker' 'Head of Technical Services' 'Technical Services')
 		#('Tariq Haddad' 'Head of Control Centre' 'Control Centre (OCC)')
 		#('Eva Smit' 'Head of Customer and Commercial' 'Customer and Commercial')
-		#('Joris Peeters' 'Head of Legal' 'Finance and Legal') ) do: [ :spec |
+		#('Joris Peeters' 'Head of Legal' 'Finance and Legal')
+		#('Sofie Maas' 'Head of HR' 'Finance and Legal') ) do: [ :spec |
 			enterprise addPerson: (CosoPerson new
 				name: spec first; role: spec second; unit: (enterprise unitNamed: spec third); yourself) ].
 	enterprise unitNamed: 'RET N.V.'.
@@ -228,12 +262,13 @@ CosoExamplesRET >> buildPrincipleAssessments [
 CosoExamplesRET >> buildProgramme [
 	programme := CosoCyberProgramme new
 		name: 'RET cyber compliance and OT security programme';
-		description: 'Maps NIS2, Cbw, IEC 62443, ISO 27001 and BIO2 requirements onto shared controls, and models IT, cloud and OT as IEC 62443 zones and conduits.';
+		description: 'Maps NIS2, Cbw, Wwke, IEC 62443, ISO 27001 and BIO2 requirements onto shared controls, and models IT, cloud and OT as IEC 62443 zones and conduits.';
 		yourself.
 	enterprise cyberProgramme: programme.
 	self buildRegulations.
 	self buildRequirements.
 	self buildZones.
+	self addPhysicalControlsToZones.
 	self buildAssets.
 	self buildConduits.
 	self assertOtPatchRequirement
@@ -244,8 +279,9 @@ CosoExamplesRET >> buildRegulations [
 	| spec |
 	spec := {
 		{ 'NIS2' . #directive . 'European Commission and national competent authorities' . 'Directive (EU) 2022/2555' . #mandatory . 'Transposed in the Netherlands by the Cbw. Art. 20 (governance), 21 (measures) and 23 (reporting) drive the controls.' } .
-		{ 'Cbw' . #law . 'ILT (transport supervisor); NCSC as CSIRT and registration point' . 'Stb. 2026, 187 with Cyberbeveiligingsbesluit (Stb. 2026, 189) and Cyberbeveiligingsregeling IenW' . #mandatory . 'Essential versus important entity status must be confirmed against the size criteria and any Wwke designation. No prescribed framework; IEC 62443 or ISO 27001 may be used if the duties are covered.' } .
-		{ 'IEC 62443' . #standard . 'IEC / ISA' . 'IEC 62443 series (2-1, 2-3, 2-4, 3-2, 3-3, 4-1, 4-2)' . #voluntary . 'Chosen OT security framework: zones and conduits, security levels, supplier requirements.' } .
+		{ 'Cbw' . #law . 'ILT (transport supervisor); NCSC as CSIRT and registration point' . 'Stb. 2026, 187 with Cyberbeveiligingsbesluit (Stb. 2026, 189) and Cyberbeveiligingsregeling IenW' . #mandatory . 'RET is a critical entity under the Wwke and therefore an essential entity under the Cbw by operation of law: proactive supervision, fines up to EUR 10 million or 2 percent of turnover, board accountability. No prescribed framework; IEC 62443 or ISO 27001 may be used if the duties are covered.' } .
+		{ 'Wwke' . #law . 'Designating ministry and sector competent authority (to be confirmed for public transport)' . 'Stb. 2026, 188 with Besluit weerbaarheid kritieke entiteiten (Stb. 2026, 190); implements CER Directive (EU) 2022/2557' . #mandatory . 'RET is a critical entity. Designation date ASSUMED 15 Aug 2026: risk assessment due 9 months and duty-of-care measures 10 months after designation. All-hazards physical resilience, personnel security and 24-hour incident notification.' } .
+	{ 'IEC 62443' . #standard . 'IEC / ISA' . 'IEC 62443 series (2-1, 2-3, 2-4, 3-2, 3-3, 4-1, 4-2)' . #voluntary . 'Chosen OT security framework: zones and conduits, security levels, supplier requirements.' } .
 		{ 'ISO 27001' . #standard . 'ISO/IEC' . 'ISO/IEC 27001:2022 with ISO/IEC 27002:2022 Annex A controls' . #voluntary . 'ISMS covering corporate IT and cloud; scope to be extended to OT.' } .
 		{ 'BIO2' . #baseline . 'BZK / CIP' . 'BIO2 v1.3 (Stcrt. 2026, 7416), based on ISO 27001 and ISO 27002:2022' . #contractual . 'Mandatory under the Cbw for the sector Overheid. For a municipally owned company it applies where the shareholder or concession expects it (to be confirmed).' } }.
 	spec do: [ :s |
@@ -262,6 +298,16 @@ CosoExamplesRET >> buildRegulations [
 			add: 'Early warning' -> 24;
 			add: 'Incident notification' -> 72;
 			add: 'Final report (about one month)' -> 720;
+			yourself);
+		yourself).
+	(programme regulationNamed: 'Wwke') inForceSince: (Date year: 2026 month: 8 day: 15).
+	(programme regulationNamed: 'Wwke') addReportingObligation: (CosoReportingObligation new
+		name: 'Significant incident notification (Wwke / CER)';
+		trigger: 'Incident that significantly disrupts or could significantly disrupt the essential service, whether cyber or physical.';
+		recipients: 'Competent authority under the Wwke (to be confirmed for public transport)';
+		steps: (OrderedCollection new
+			add: 'Initial notification' -> 24;
+			add: 'Detailed report (about one month)' -> 720;
 			yourself);
 		yourself)
 ]
@@ -309,6 +355,7 @@ CosoExamplesRET >> buildReviewAndReporting [
 	enterprise addImprovementAction: (CosoImprovementAction new name: 'Retire SMS and voice MFA for all staff'; source: 'AiTM post-incident review'; owner: (self person: 'CISO'); dueDate: (CosoExamples date: 5); status: #inProgress; priority: #high; yourself).
 	enterprise addImprovementAction: (CosoImprovementAction new name: 'Board cyber training for all members (Cbw art. 24)'; source: 'Cbw readiness'; owner: (self person: 'CEO'); dueDate: (Date year: 2027 month: 6 day: 30); status: #planned; priority: #medium; yourself).
 	enterprise addImprovementAction: (CosoImprovementAction new name: 'Introduce encrypted protocol gateways on OCC-to-field conduits'; source: 'IEC 62443 gap analysis'; owner: (self person: 'Head of Technical Services'); dueDate: (Date today addDays: 400); status: #planned; priority: #medium; yourself).
+	self addWwkeMilestones.
 	enterprise addReport: (CosoReport new name: 'Quarterly cyber risk report to the Supervisory Board'; kind: #board; audience: 'Raad van Commissarissen'; frequency: 'Quarterly'; preparedBy: (self person: 'CISO'); lastIssuedOn: (CosoExamples date: 25); topics: (OrderedCollection with: #risk with: #culture with: #performance); yourself).
 	enterprise addReport: (CosoReport new name: 'Monthly OT security dashboard'; kind: #management; audience: 'Cyber and Safety Steering Committee'; frequency: 'Monthly'; preparedBy: (self person: 'OT Security Manager'); lastIssuedOn: (CosoExamples date: 8); topics: (OrderedCollection with: #risk with: #performance); yourself).
 	enterprise addReport: (CosoReport new name: 'Cbw significant-incident notifications'; kind: #regulatory; audience: 'ILT and NCSC (CSIRT)'; frequency: 'Per incident'; preparedBy: (self person: 'CISO'); topics: (OrderedCollection with: #risk); yourself).
@@ -357,11 +404,19 @@ CosoExamplesRET >> buildRisks [
 	r addResponse: (CosoExamples response: #share name: 'Require IEC 62443-4-1 and 4-2 evidence in tenders and contracts' status: #planned owner: r owner controls: (self controlsFor: #(otSupplierReq supplierDD))).
 	r := CosoExamples addRiskTo: enterprise id: 'R11' name: 'Privileged account misuse in cloud and OT' category: 'Technology (IT and Cloud)' ownerRole: 'CISO' unitName: 'Security Office' objectives: #('detect') inherent: #(3 4) residual: #(2 3).
 	r addResponse: (CosoExamples response: #reduce name: 'JIT privilege, session recording and anomaly detection' status: #inProgress owner: r owner controls: (self controlsFor: #(pim vendorAccess otLogging sentinel))).
-	r := CosoExamples addRiskTo: enterprise id: 'R12' name: 'Late or incomplete Cbw/NIS2 incident reporting' category: 'Compliance' ownerRole: 'Head of Legal' unitName: 'Finance and Legal' objectives: #('readiness') inherent: #(3 4) residual: #(2 4).
-	r cause: 'unclear significance criteria and fragmented incident data'; riskEvent: 'the 24-hour early warning or 72-hour notification is missed'; consequence: 'ILT enforcement, fines and board accountability'.
-	r addResponse: (CosoExamples response: #reduce name: 'Incident classification playbook with the 4h / 100,000 passenger criteria and a reporting clock' status: #inProgress owner: (self person: 'CISO') controls: (self controlsFor: #(crisisOob sentinel boardTraining))).
+	r := CosoExamples addRiskTo: enterprise id: 'R12' name: 'Late or incomplete Cbw/NIS2/Wwke incident reporting' category: 'Compliance' ownerRole: 'Head of Legal' unitName: 'Finance and Legal' objectives: #('readiness') inherent: #(3 4) residual: #(2 4).
+	r cause: 'unclear significance criteria and fragmented incident data'; riskEvent: 'the 24-hour Cbw early warning, the 24-hour Wwke notification or the 72-hour Cbw notification is missed'; consequence: 'ILT enforcement, fines and board accountability'.
+	r addResponse: (CosoExamples response: #reduce name: 'Single incident classification playbook (Cbw 4h / 100,000 passenger criteria, Wwke criteria) with a combined reporting clock' status: #inProgress owner: (self person: 'CISO') controls: (self controlsFor: #(crisisOob sentinel boardTraining))).
 	r := CosoExamples addRiskTo: enterprise id: 'R13' name: 'Loss of Azure region or tenant without tested recovery' category: 'Technology (IT and Cloud)' ownerRole: 'CIO' unitName: 'IT and Digital' objectives: #('OVpay' 'disruption') inherent: #(2 5) residual: #(2 4).
-	r addResponse: (CosoExamples response: #reduce name: 'Immutable backups, Site Recovery and an annual regional-failure exercise' status: #inProgress owner: r owner controls: (self controlsFor: #(azBackup immutable crisisOob)))
+	r addResponse: (CosoExamples response: #reduce name: 'Immutable backups, Site Recovery and an annual regional-failure exercise' status: #inProgress owner: r owner controls: (self controlsFor: #(azBackup immutable crisisOob))).
+	r := CosoExamples addRiskTo: enterprise id: 'R14' name: 'Physical intrusion into trackside, substation or tunnel rooms gives access to OT networks' category: 'Operational Technology' ownerRole: 'Head of Technical Services' unitName: 'Technical Services' objectives: #('safety incident' 'disruption') inherent: #(4 4) residual: #(3 4).
+	r cause: 'unattended technical rooms with accessible network ports'; riskEvent: 'an intruder connects a device or sabotages equipment'; consequence: 'loss of control or supervision and a notifiable incident under both Cbw and Wwke'.
+	r addResponse: (CosoExamples response: #reduce name: 'Harden technical rooms: access control, tamper alarms, disabled unused ports' status: #inProgress owner: r owner controls: (self controlsFor: #(physProtection indFw otNdr))).
+	r addResponse: (CosoExamples response: #reduce name: 'Screening and access discipline for staff and contractors' status: #inProgress owner: (self person: 'Head of HR') controls: (self controlsFor: #(personnelScreening))).
+	r := CosoExamples addRiskTo: enterprise id: 'R15' name: 'Loss of grid power or telecom connectivity disrupts traction, control centre and radio' category: 'Operational' ownerRole: 'COO' unitName: 'Metro and Tram Operations' objectives: #('punctuality' 'disruption') inherent: #(3 5) residual: #(2 4).
+	r cause: 'dependency on energy and telecom providers (cross-sector dependency)'; riskEvent: 'prolonged outage of external supply'; consequence: 'degraded or stopped service across the network'.
+	r addResponse: (CosoExamples response: #reduce name: 'Redundant supply, backup power and alternative control centre' status: #inProgress owner: (self person: 'Head of Technical Services') controls: (self controlsFor: #(altPower emergencyPlans resilienceRa))).
+	r addResponse: (CosoExamples response: #share name: 'Service-level agreements and joint exercises with energy and telecom providers' status: #planned owner: r owner controls: (self controlsFor: #(supplierDD)))
 ]
 
 { #category : 'build - strategy and risks' }
@@ -389,7 +444,7 @@ CosoExamplesRET >> buildStrategy [
 	reliable addObjective: (CosoBusinessObjective new name: 'No safety incident caused by compromised control systems'; objectiveType: #operations; measure: 'Cyber-caused safety incidents'; unitOfMeasure: 'count'; target: 0; toleranceHigh: 0; actual: 0; owner: (self person: 'Head of Technical Services'); unit: (enterprise unitNamed: 'Technical Services'); yourself).
 	digital addObjective: (CosoBusinessObjective new name: 'Ticketing and OVpay availability of at least 99.9 percent'; objectiveType: #operations; measure: 'Availability'; unitOfMeasure: '%'; target: 99.9; toleranceLow: 99.5; actual: 99.7; owner: (self person: 'Head of Customer and Commercial'); unit: (enterprise unitNamed: 'Customer and Commercial'); yourself).
 	cyber addObjective: (CosoBusinessObjective new name: 'No cyber-related service disruption of 4 hours or more'; objectiveType: #compliance; measure: 'Disruptions at or above ILT threshold'; unitOfMeasure: 'count'; target: 0; toleranceHigh: 0; actual: 0; owner: (self person: 'CISO'); unit: (enterprise unitNamed: 'Security Office'); yourself).
-	cyber addObjective: (CosoBusinessObjective new name: 'Cbw and NIS2 requirement readiness of at least 90 percent'; objectiveType: #compliance; measure: 'Readiness'; unitOfMeasure: '%'; target: 90; toleranceLow: 80; owner: (self person: 'CISO'); unit: (enterprise unitNamed: 'Security Office'); yourself).
+	cyber addObjective: (CosoBusinessObjective new name: 'Cbw, NIS2 and Wwke requirement readiness of at least 90 percent'; objectiveType: #compliance; measure: 'Readiness'; unitOfMeasure: '%'; target: 90; toleranceLow: 80; owner: (self person: 'CISO'); unit: (enterprise unitNamed: 'Security Office'); yourself).
 	cyber addObjective: (CosoBusinessObjective new name: 'All IEC 62443 zones at target security level'; objectiveType: #operations; measure: 'Zones at SL-T'; unitOfMeasure: '%'; target: 100; toleranceLow: 80; owner: (self person: 'OT Security Manager'); unit: (enterprise unitNamed: 'Technical Services'); yourself).
 	cyber addObjective: (CosoBusinessObjective new name: 'Mean time to detect OT anomalies under 8 hours'; objectiveType: #operations; measure: 'MTTD (OT)'; unitOfMeasure: 'hours'; target: 4; toleranceHigh: 8; actual: 14; owner: (self person: 'OT Security Manager'); unit: (enterprise unitNamed: 'Security Office'); yourself).
 	green addObjective: (CosoBusinessObjective new name: 'Zero-emission share of the bus fleet of at least 50 percent'; objectiveType: #strategic; measure: 'Zero-emission share'; unitOfMeasure: '%'; target: 50; toleranceLow: 40; actual: 38; owner: (self person: 'COO'); unit: (enterprise unitNamed: 'Bus Operations'); yourself)
@@ -473,7 +528,12 @@ CosoExamplesRET >> controlSpecs [
 	{ #otAd . 'Separate OT Active Directory forest without trust to corporate; tiered administration' . #preventive . #manual . #partial . 'OT Security Manager' } .
 	{ #otSupplierReq . 'Procurement clauses: IEC 62443-4-1 SDL, 4-2 component certification, 2-4 for service providers' . #preventive . #manual . #untested . 'OT Security Manager' } .
 	{ #ocppSec . 'OCPP security profile 3 (mutual TLS) for e-bus charging back ends' . #preventive . #automated . #partial . 'OT Security Manager' } .
-	{ #otLogging . 'OT log collection through DMZ collectors with time synchronisation' . #detective . #automated . #partial . 'OT Security Manager' } }
+	{ #otLogging . 'OT log collection through DMZ collectors with time synchronisation' . #detective . #automated . #partial . 'OT Security Manager' } .
+	{ #resilienceRa . 'Critical-entity risk and resilience assessment including dependencies on energy, telecom and municipal services' . #preventive . #manual . #partial . 'COO' } .
+	{ #physProtection . 'Physical protection of stations, depots, tunnels, substations and technical rooms: perimeter, access control, intrusion detection, CCTV' . #preventive . #manual . #partial . 'Head of Technical Services' } .
+	{ #emergencyPlans . 'Emergency and crisis plans with alert routines and joint exercises with emergency services' . #corrective . #manual . #partial . 'COO' } .
+	{ #altPower . 'Redundant power and communications for OCC, traction and tunnel safety systems; alternative control centre' . #corrective . #manual . #partial . 'Head of Technical Services' } .
+	{ #personnelScreening . 'Screening of staff and contractors in critical roles; roles and responsibilities policy' . #preventive . #manual . #partial . 'Head of HR' } }
 ]
 
 { #category : 'build' }
@@ -481,9 +541,15 @@ CosoExamplesRET >> controlsFor: aCollectionOfKeys [
 	^ aCollectionOfKeys collect: [ :k | self c: k ]
 ]
 
+{ #category : 'build - Wwke' }
+CosoExamplesRET >> designationDate [
+	"ASSUMPTION: replace with the date on RET designation notice. The 9 and 10 month deadlines run from it."
+	^ Date year: 2026 month: 8 day: 15
+]
+
 { #category : 'build - linking' }
 CosoExamplesRET >> finishObjectivesAndIndicators [
-	(enterprise objectiveMatching: 'readiness') actual: (programme readinessPercentOf: #('NIS2' 'Cbw')).
+	(enterprise objectiveMatching: 'readiness') actual: (programme readinessPercentOf: #('NIS2' 'Cbw' 'Wwke')).
 	(enterprise objectiveMatching: 'target security level') actual: ((programme iacsZones select: [ :z | z gap <= 0 ]) size / programme iacsZones size * 100) rounded.
 	CosoExamples
 		addIndicatorTo: (enterprise riskWithId: 'R04')
@@ -504,7 +570,7 @@ CosoExamplesRET >> linkRisksToZones [
 		#('R04' #(traction stations trackside otEng occ)) #('R05' #(m365 corpIt)) #('R06' #(azCorp azOt azPlatform))
 		#('R07' #(corpIt m365 azPlatform)) #('R08' #(azCorp ticketing)) #('R09' #(stations rollingStock))
 		#('R10' #(trackside traction occ rollingStock)) #('R11' #(m365 azPlatform dmz)) #('R12' #(azPlatform))
-		#('R13' #(azCorp azPlatform m365)) ) do: [ :pair |
+		#('R13' #(azCorp azPlatform m365)) #('R14' #(trackside traction stations occ depot)) #('R15' #(traction occ stations rollingStock)) ) do: [ :pair |
 			programme
 				linkRisk: (enterprise riskWithId: pair first)
 				toZones: (pair last collect: [ :k | zoneMap at: k ]) ]
@@ -540,6 +606,14 @@ CosoExamplesRET >> requirementSpecs [
 	{ 'Cbw' . 'IenW secure maintenance' . 'Security testing, patch management, vulnerability scans and network segmentation' . #secureDevelopment . #(vulnMgmt otPatch indFw nac otDmz) } .
 	{ 'Cbw' . 'IenW privileged access' . 'Access policy covers privileged and system administrator accounts' . #accessControl . #(pim ad vendorAccess) } .
 	{ 'Cbw' . 'IenW OT patch deferral' . 'OT patches may be deferred to planned maintenance if motivated and documented' . #otSecurity . #(otPatch) } .
+	{ 'Wwke' . 'Art. 14' . 'Risk and resilience assessment of natural and human-made risks including cross-sector dependencies, within 9 months of designation' . #riskManagement . #(resilienceRa isms) } .
+	{ 'Wwke' . 'Art. 15 (prevent)' . 'Prevent incidents: physical protection of sites and critical infrastructure, perimeter, detection and access control' . #physical . #(physProtection) } .
+	{ 'Wwke' . 'Art. 15 (respond)' . 'Respond to, resist and mitigate incidents: crisis plans, alert routines, cooperation with emergency services' . #incidentHandling . #(emergencyPlans crisisOob) } .
+	{ 'Wwke' . 'Art. 15 (recover)' . 'Recover from incidents: business continuity and alternative infrastructure' . #continuity . #(altPower otBackup immutable) } .
+	{ 'Wwke' . 'Art. 15 (personnel)' . 'Personnel security: roles and responsibilities, screening of staff and contractors, training and awareness' . #personnel . #(personnelScreening awareness) } .
+	{ 'Wwke' . 'Art. 15 (governance)' . 'Policy on roles, authorities and responsibilities for resilience' . #governance . #(boardTraining isms) } .
+	{ 'Wwke' . 'Incident reporting' . 'Notify significant incidents to the competent authority within 24 hours and follow up with a detailed report' . #incidentHandling . #(crisisOob sentinel) } .
+	{ 'Wwke' . 'Cbw alignment' . 'One incident classification and reporting process for the Cbw and Wwke duties' . #incidentHandling . #(crisisOob sentinel) } .
 	{ 'IEC 62443' . '2-1' . 'IACS cybersecurity management system established' . #governance . #(isms assetInv) } .
 	{ 'IEC 62443' . '2-3' . 'Patch management in the IACS environment' . #secureDevelopment . #(otPatch) } .
 	{ 'IEC 62443' . '2-4' . 'Service provider security capabilities' . #supplyChain . #(otSupplierReq vendorAccess) } .

@@ -31,6 +31,12 @@ CosoCyberProgramme >> assets [
 	^ zones flatCollect: [ :z | z assets ]
 ]
 
+{ #category : 'reporting clock' }
+CosoCyberProgramme >> combinedDeadlinesFrom: aDateAndTime [
+	^ (regulations flatCollect: [ :r | r reportingObligations ]) flatCollect: [ :o |
+		(o deadlinesFrom: aDateAndTime) collect: [ :a | { o regulation name . a key . a value } ] ]
+]
+
 { #category : 'accessing' }
 CosoCyberProgramme >> conduits [
 	^ conduits
@@ -155,6 +161,18 @@ CosoCyberProgramme >> gtPurdueFor: aView [
 		stencil: [ CosoUi purdueDiagramFor: self ]
 ]
 
+{ #category : 'views - reporting clock' }
+CosoCyberProgramme >> gtReportingClockFor: aView [
+	<gtView>
+	^ aView columnedList
+		title: 'Reporting clock (Cbw and Wwke)';
+		priority: 12;
+		items: [ (self combinedDeadlinesFrom: DateAndTime now) asSortedCollection: [ :a :b | a third <= b third ] ];
+		column: 'Framework' text: [ :t | t first ] width: 110;
+		column: 'Step' text: [ :t | t second ] width: 280;
+		column: 'Due if aware now' text: [ :t | t third asString ]
+]
+
 { #category : 'views' }
 CosoCyberProgramme >> gtReportingFor: aView [
 	<gtView>
@@ -222,6 +240,7 @@ CosoCyberProgramme >> linkRisk: aRisk toZones: aCollection [
 CosoCyberProgramme >> overviewPairs [
 	^ {
 		'Enterprise' -> enterprise .
+		'Entity status' -> 'Critical entity (Wwke); essential entity (Cbw) by operation of law' .
 		'Frameworks' -> regulations .
 		'Requirements' -> self requirements .
 		'Controls (distinct)' -> self controls .
