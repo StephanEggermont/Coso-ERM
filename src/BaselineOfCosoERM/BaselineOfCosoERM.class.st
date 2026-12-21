@@ -31,6 +31,8 @@ BaselineOfCosoERM >> baseline: spec [
 			spec package: 'COSO-ERM-Reporting'.
 			spec package: 'COSO-ERM-Review'.
 			spec package: 'COSO-ERM-Strategy'.
+			spec package: 'COSO-ERM-ARchitecture'.
+			spec package: 'COSO-ERM-Compliance'.
 			spec package: 'COSO-ERM-Views'.
 			spec package: 'COSO-ERM-Examples'.
 		]

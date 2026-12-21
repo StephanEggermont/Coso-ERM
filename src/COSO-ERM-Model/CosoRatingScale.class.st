@@ -36,6 +36,14 @@ CosoRatingScale class >> impactLabels [
 ]
 
 { #category : 'scales' }
+CosoRatingScale class >> levelForReadiness: aPercent [
+	aPercent >= 85 ifTrue: [ ^ #low ].
+	aPercent >= 60 ifTrue: [ ^ #moderate ].
+	aPercent >= 40 ifTrue: [ ^ #high ].
+	^ #critical
+]
+
+{ #category : 'scales' }
 CosoRatingScale class >> levelForScore: aScore [
 	aScore <= 4 ifTrue: [ ^ #low ].
 	aScore <= 9 ifTrue: [ ^ #moderate ].
@@ -52,7 +60,11 @@ CosoRatingScale class >> levelForStatus: aStatus [
 		#implemented -> #low . #inProgress -> #moderate . #planned -> #moderate .
 		#done -> #low . #open -> #moderate . #overdue -> #critical .
 		#opportunity -> #low . #threat -> #high .
-		#closed -> #low . #responding -> #moderate . #assessed -> #moderate })
+		#closed -> #low . #responding -> #moderate . #assessed -> #moderate .
+		#compliant -> #low . #gap -> #critical .
+		#supported -> #low . #endOfSale -> #moderate . #endOfLife -> #critical .
+		#online -> #low . #maintenanceWindowOnly -> #moderate . #notPatchable -> #high .
+		#documented -> #low . #undocumented -> #critical })
 			at: aStatus ifAbsent: [ #none ]
 ]
 

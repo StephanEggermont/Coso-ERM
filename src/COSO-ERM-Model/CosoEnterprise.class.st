@@ -20,7 +20,8 @@ Class {
 		'improvementActions',
 		'reports',
 		'informationSystems',
-		'implementations'
+		'implementations',
+		'cyberProgramme'
 	],
 	#category : 'COSO-ERM-Model',
 	#package : 'COSO-ERM-Model'
@@ -154,6 +155,17 @@ CosoEnterprise >> cultureAssessments: anObject [
 	cultureAssessments := anObject
 ]
 
+{ #category : 'cyber' }
+CosoEnterprise >> cyberProgramme [
+	^ cyberProgramme
+]
+
+{ #category : 'cyber' }
+CosoEnterprise >> cyberProgramme: aProgramme [
+	cyberProgramme := aProgramme.
+	aProgramme enterprise: self
+]
+
 { #category : 'derived' }
 CosoEnterprise >> events [
 	^ risks flatCollect: [ :r | r events ]
@@ -209,6 +221,26 @@ CosoEnterprise >> gtCultureFor: aView [
 		column: 'Current' text: [ :c | c currentLabel ] width: 130;
 		column: 'Desired' text: [ :c | c desiredLabel ] width: 130;
 		column: 'Gap' text: [ :c | c statusText ] width: 100
+]
+
+{ #category : 'views - cyber' }
+CosoEnterprise >> gtCyberPostureFor: aView [
+	<gtView>
+	^ aView forward
+		title: 'Cyber compliance';
+		priority: 18;
+		object: [ self safeProgramme ];
+		view: #gtPostureFor:
+]
+
+{ #category : 'views - cyber' }
+CosoEnterprise >> gtCyberZonesFor: aView [
+	<gtView>
+	^ aView forward
+		title: 'Cyber zones';
+		priority: 19;
+		object: [ self safeProgramme ];
+		view: #gtPurdueFor:
 ]
 
 { #category : 'views - performance' }
@@ -606,6 +638,11 @@ CosoEnterprise >> risks: anObject [
 { #category : 'derived' }
 CosoEnterprise >> rootUnits [
 	^ units select: [ :u | u parent isNil ]
+]
+
+{ #category : 'cyber' }
+CosoEnterprise >> safeProgramme [
+	^ cyberProgramme ifNil: [ CosoCyberProgramme new enterprise: self; yourself ]
 ]
 
 { #category : 'accessing' }

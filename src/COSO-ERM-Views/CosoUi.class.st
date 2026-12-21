@@ -54,6 +54,27 @@ CosoUi class >> format: anObject [
 	^ anObject gtDisplayString
 ]
 
+{ #category : 'cyber visuals' }
+CosoUi class >> frBarsFor: aZone [
+	| root |
+	root := self verticalContainer.
+	root addChild: (self heading: aZone name, ' - IEC 62443-3-3 foundational requirements').
+	aZone isIacs ifFalse: [
+		root addChild: (self label: 'No IEC 62443 target security level assigned to this zone.').
+		^ root ].
+	CosoNetworkZone frKeys do: [ :key |
+		| achieved |
+		achieved := aZone frAchieved at: key ifAbsent: [ 0 ].
+		root addChild: (self
+			barRowLabel: (CosoNetworkZone frNames at: key)
+			fraction: achieved / 4
+			color: (CosoRatingScale fillColorForLevel:
+				(achieved >= aZone slTarget ifTrue: [ #low ] ifFalse: [ achieved = (aZone slTarget - 1) ifTrue: [ #moderate ] ifFalse: [ #critical ] ]))
+			caption: 'achieved ', achieved printString, ' / target ', aZone slTarget printString
+			target: nil) ].
+	^ root
+]
+
 { #category : 'building blocks' }
 CosoUi class >> heading: aString [
 	| text |
@@ -154,6 +175,28 @@ CosoUi class >> mapNodeFor: anObject [
 	^ self makeClickable: node target: anObject
 ]
 
+{ #category : 'cyber visuals' }
+CosoUi class >> postureFor: aProgramme [
+	| root |
+	root := self verticalContainer.
+	root addChild: (self heading: 'Requirement readiness by framework').
+	aProgramme regulations do: [ :reg |
+		root addChild: (self
+			barRowLabel: reg name
+			fraction: reg readinessPercent / 100
+			color: (CosoRatingScale fillColorForLevel: (CosoRatingScale levelForReadiness: reg readinessPercent))
+			caption: reg readinessPercent printString, '% - ',
+				(reg countOfStatus: #compliant) printString, ' compliant, ',
+				(reg countOfStatus: #partial) printString, ' partial, ',
+				(reg countOfStatus: #gap) printString, ' gap'
+			target: reg) ].
+	root addChild: (self heading: 'OT and architecture indicators').
+	root addChild: (self label: 'IEC 62443 zones below target security level: ', aProgramme zonesBelowTarget size printString, ' of ', aProgramme iacsZones size printString).
+	root addChild: (self label: 'Conduits below target security level: ', aProgramme conduitsBelowTarget size printString, ' of ', aProgramme conduits size printString).
+	root addChild: (self label: 'OT assets with an undocumented patch exception: ', aProgramme undocumentedExceptions size printString).
+	^ root asScrollableElement
+]
+
 { #category : 'composite visuals' }
 CosoUi class >> principleBoardFor: aFramework implementation: aBlock [
 	| board |
@@ -173,6 +216,34 @@ CosoUi class >> principleBoardFor: aFramework implementation: aBlock [
 					ifNotNil: [ :m | m printString, ' - ', (CosoRatingScale maturityLabels at: m + 1) ])
 				target: (impl ifNil: [ principle ])) ] ].
 	^ board asScrollableElement
+]
+
+{ #category : 'cyber visuals' }
+CosoUi class >> purdueBands [
+	^ {
+		'External parties' -> [ :z | z domain = #external ] .
+		'Cloud (Microsoft 365, Azure)' -> [ :z | z domain = #cloud ] .
+		'Enterprise IT (L4)' -> [ :z | z domain = #it ] .
+		'Industrial DMZ (L3.5)' -> [ :z | z domain = #dmz ] .
+		'Site operations (L3)' -> [ :z | z domain = #ot and: [ z purdueLevel = 3 ] ] .
+		'Area supervisory (L2)' -> [ :z | z domain = #ot and: [ z purdueLevel = 2 ] ] .
+		'Control and field (L0-1)' -> [ :z | z domain = #ot and: [ z purdueLevel <= 1 ] ] }
+]
+
+{ #category : 'cyber visuals' }
+CosoUi class >> purdueDiagramFor: aProgramme [
+	| root |
+	root := self verticalContainer.
+	root addChild: (self heading: 'Zones by Purdue band (green = SL-A meets SL-T, yellow = 1 short, red = 2 or more short)').
+	self purdueBands do: [ :band |
+		| inBand row |
+		inBand := aProgramme zones select: band value.
+		inBand isEmpty ifFalse: [
+			row := self horizontalContainer.
+			row addChild: ((self label: band key) width: 210; yourself).
+			inBand do: [ :zone | row addChild: (self zoneCardFor: zone) ].
+			root addChild: row ] ].
+	^ root asScrollableElement
 ]
 
 { #category : 'composite visuals' }
@@ -257,4 +328,19 @@ CosoUi class >> wordsFrom: aSymbol [
 					c isUppercase
 						ifTrue: [ s space. s nextPut: c asLowercase ]
 						ifFalse: [ s nextPut: c ] ] ] ]
+]
+
+{ #category : 'cyber visuals' }
+CosoUi class >> zoneCardFor: aZone [
+	| card |
+	card := BlElement new
+		size: 230 @ 64;
+		margin: (BlInsets all: 4);
+		layout: BlLinearLayout vertical alignCenter;
+		background: (CosoRatingScale fillColorForLevel: aZone gapLevel);
+		geometry: (BlRoundedRectangleGeometry cornerRadius: 6);
+		yourself.
+	card addChild: (self label: (aZone name asRopedText bold; yourself)).
+	card addChild: (self label: aZone captionText).
+	^ self makeClickable: card target: aZone
 ]
