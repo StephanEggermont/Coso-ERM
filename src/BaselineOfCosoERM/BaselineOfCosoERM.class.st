@@ -1,0 +1,29 @@
+Class {
+	#name : 'BaselineOfCosoERM',
+	#superclass : 'BaselineOf',
+	#category : 'BaselineOfCosoERM',
+	#package : 'BaselineOfCosoERM'
+}
+
+{ #category : 'loading' }
+BaselineOfCosoERM class >> loadLepiter [
+	IceRepository registry  
+		detect: [ :aRepository |
+			aRepository name = 'Coso-ERM' ]
+		ifFound: [ :aRepository | 
+			| defaultDatabase currentProperties |
+			defaultDatabase := LeDatabasesRegistry defaultLogicalDatabase.
+			currentProperties := defaultDatabase properties.
+			currentProperties addRegisteredDirectory: aRepository repositoryDirectory / 'lepiter'.
+			defaultDatabase reload ]
+		ifNone: [
+			self inform: 'Repository not found.' ]
+]
+
+{ #category : 'baseline' }
+BaselineOfCosoERM >> baseline: spec [
+	<baseline>
+		^ spec for: #common do: [
+			spec package: 'Coso-ERM'
+		]
+]
