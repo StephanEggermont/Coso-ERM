@@ -26,6 +26,16 @@ CosoUi class >> barRowLabel: aString fraction: aFraction color: aColor caption: 
 	^ self makeClickable: row target: anObject
 ]
 
+{ #category : 'separation visuals' }
+CosoUi class >> configurationColumnFor: aConfiguration [
+	| col |
+	col := self verticalContainer.
+	col addChild: (self heading: aConfiguration name).
+	col addChild: (self label: aConfiguration statusLine).
+	aConfiguration entities do: [ :e | col addChild: (self entityCardFor: e in: aConfiguration) ].
+	^ col
+]
+
 { #category : 'composite visuals' }
 CosoUi class >> dashboardFor: aPortfolio [
 	| root |
@@ -41,6 +51,42 @@ CosoUi class >> dashboardFor: aPortfolio [
 	root addChild: (self heading: 'Risk heat maps (click a cell to inspect its risks)').
 	root addChild: (self heatMapsFor: aPortfolio risks).
 	^ root asScrollableElement
+]
+
+{ #category : 'separation visuals' }
+CosoUi class >> entanglementFor: aConfiguration [
+	| root total |
+	root := self verticalContainer.
+	root addChild: (self heading: aConfiguration name).
+	total := aConfiguration allocations size max: 1.
+	aConfiguration entanglementMetrics do: [ :m |
+		root addChild: (self
+			barRowLabel: m first
+			fraction: m second / total
+			color: (CosoRatingScale fillColorForLevel: (m second = 0 ifTrue: [ #low ] ifFalse: [ m third ]))
+			caption: m second printString, ' of ', total printString, ' modeled subjects'
+			target: nil) ].
+	^ root
+]
+
+{ #category : 'separation visuals' }
+CosoUi class >> entityCardFor: anEntity in: aConfiguration [
+	| card |
+	card := BlElement new
+		size: 340 @ 118;
+		margin: (BlInsets all: 4);
+		padding: (BlInsets all: 8);
+		layout: BlLinearLayout vertical;
+		background: anEntity mapColor;
+		geometry: (BlRoundedRectangleGeometry cornerRadius: 6);
+		yourself.
+	card addChild: (self label: (anEntity shortName asRopedText bold; yourself)).
+	card addChild: (self label: (self format: anEntity legalForm), ' | ', (self format: anEntity sector)).
+	card addChild: (self label: (anEntity criticalEntity == true
+		ifTrue: [ 'Critical entity (Wwke); essential under the Cbw' ]
+		ifFalse: [ 'Cbw: ', (self format: anEntity cbwStatus) ])).
+	card addChild: (self label: 'Lines: ', (', ' join: ((aConfiguration linesOf: anEntity) collect: [ :l | l asString ]))).
+	^ self makeClickable: card target: anEntity
 ]
 
 { #category : 'formatting' }
@@ -290,6 +336,14 @@ CosoUi class >> styledText: aString level: aLevel [
 	text bold.
 	text foreground: (CosoRatingScale textColorForLevel: aLevel).
 	^ text
+]
+
+{ #category : 'separation visuals' }
+CosoUi class >> timelineFor: aSeparation [
+	| row |
+	row := self horizontalContainer.
+	aSeparation configurations do: [ :c | row addChild: (self configurationColumnFor: c) ].
+	^ row asScrollableElement
 ]
 
 { #category : 'composite visuals' }

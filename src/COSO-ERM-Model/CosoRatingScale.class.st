@@ -64,7 +64,11 @@ CosoRatingScale class >> levelForStatus: aStatus [
 		#compliant -> #low . #gap -> #critical .
 		#supported -> #low . #endOfSale -> #moderate . #endOfLife -> #critical .
 		#online -> #low . #maintenanceWindowOnly -> #moderate . #notPatchable -> #high .
-		#documented -> #low . #undocumented -> #critical })
+		#documented -> #low . #undocumented -> #critical .
+		#internal -> #low . #sla -> #moderate . #seconded -> #moderate .
+		#noAgreement -> #critical . #undecided -> #high .
+		#duplicate -> #moderate . #transfer -> #moderate . #replace -> #moderate . #retire -> #moderate .
+		#current -> #low })
 			at: aStatus ifAbsent: [ #none ]
 ]
 
